@@ -33,7 +33,10 @@ void fragment() {
 	float floor_threshold = 0.01;
 	vec3 color = mix(floor_color,top_color,clamp(displace_height+floor_threshold+floor_displace.b*2.0,0.0,1.0));
 	ALBEDO = vec3(color);
-	ALBEDO = vec3(floor_displace);
+	
+	vec2 local_cam_pos = (world_pos.xz - FloorCamPos + FloorCamWidth/2.0)/FloorCamWidth;
+	vec3 floor_displace_color = texture(FloorDisplace,local_cam_pos).rgb;
+	ALBEDO = vec3(floor_displace_color);
 	//ALBEDO = vec3(displace_height * 0.5);
 }
 

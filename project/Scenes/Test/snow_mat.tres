@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://b7u02fjjgap84"]
+
+[ext_resource type="Shader" uid="uid://dto21ttgghfpx" path="res://Scenes/Test/snow_test.gdshader" id="1_a6i05"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_a6i05")
+shader_parameter/floor_color = Color(0.34, 0.187, 0.187, 1)
+shader_parameter/top_color = Color(1, 1, 1, 1)
+shader_parameter/ridge_height = 0.1999999955296

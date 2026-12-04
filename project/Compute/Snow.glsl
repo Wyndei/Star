@@ -35,6 +35,15 @@ void main(){
         return;
     }
 
+     if (p.x <= 10 || p.x >= size.x - 10){
+    imageStore(Next, p, vec4(0.0,0.0,0.0,1.0));
+        return;
+    }
+    if (p.y <= 10 || p.y >= size.y - 10){
+        imageStore(Next, p, vec4(0.0,0.0,0.0,1.0));
+        return;
+    }
+
     ivec2 max_coord = size - ivec2(1);
 
     ivec2 move_delta = ivec2(pc.curr_offset_x, pc.curr_offset_y) - ivec2(pc.prev_offset_x, pc.prev_offset_y);
@@ -50,10 +59,10 @@ void main(){
     new_color.g = get_avg(write_color.r, prev_p, curr_p, max_coord);
     new_color.b = get_ridge(prev_p, curr_p, max_coord);
 
-    // imageStore(Next, p, vec4(new_color, 1.0));
+    imageStore(Next, p, vec4(new_color, 1.0));
 
 
-    imageStore(Next, p, vec4(write_color.rgb,1.0));
+    // imageStore(Next, p, vec4(write_color.rgb,1.0));
 
 }
 

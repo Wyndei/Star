@@ -21,8 +21,9 @@ size = Vector2(5000, 5000)
 [node name="World" type="Node3D" unique_id=518074697]
 
 [node name="ChunkTree" type="ChunkTree" parent="." unique_id=2028939604 node_paths=PackedStringArray("player")]
-max_level = 9
-coll_dist = 5
+max_level = 16
+subd_dist = 6
+coll_dist = 8
 material = ExtResource("1_adcqc")
 noise = SubResource("FastNoiseLite_766gb")
 mountain_noise = SubResource("FastNoiseLite_fo5ed")

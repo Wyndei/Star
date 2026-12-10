@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dh6x2kiyxycat"
+path="res://.godot/imported/CompositorTest.glsl-3182410d75a22a8e3f28e0a927d28dbb.res"
+
+[deps]
+
+source_file="res://Compute/Compositor/CompositorTest.glsl"
+dest_files=["res://.godot/imported/CompositorTest.glsl-3182410d75a22a8e3f28e0a927d28dbb.res"]
+
+[params]
+

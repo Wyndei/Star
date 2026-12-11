@@ -54,8 +54,10 @@ debug_color = Color(0, 0.6, 0.69803923, 0)
 visible = false
 
 [node name="FPSLabel" type="Label" parent="." unique_id=1301365156]
-offset_right = 40.0
+offset_left = 3.0
+offset_right = 48.0
 offset_bottom = 23.0
+theme_override_constants/outline_size = 8
 text = "FPS: 2"
 script = ExtResource("2_6wgb8")
 
@@ -63,9 +65,11 @@ script = ExtResource("2_6wgb8")
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
+offset_left = 4.0
 offset_top = -23.0
-offset_right = 40.0
+offset_right = 95.0
 grow_vertical = 0
+theme_override_constants/outline_size = 8
 text = "X: 2 Y: 3 Z: 4"
 script = ExtResource("3_gxbeh")
 player = NodePath("..")

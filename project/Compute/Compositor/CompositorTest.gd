@@ -19,11 +19,16 @@ var pipeline: RID
 var depth_sampler : RID
 var noise_sampler : RID
 
+var ubo_rid : RID
+
+var start_time_usec: int = 0
+
 func _init() -> void:
 	effect_callback_type = EFFECT_CALLBACK_TYPE_POST_TRANSPARENT
 	rd = RenderingServer.get_rendering_device()
 	RenderingServer.call_on_render_thread(load_shader)
-
+	
+	start_time_usec = Time.get_ticks_usec()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and rd:
@@ -35,6 +40,8 @@ func _notification(what: int) -> void:
 			rd.free_rid(depth_sampler)
 		if noise_sampler.is_valid():
 			rd.free_rid(noise_sampler)
+		if ubo_rid.is_valid():
+			rd.free_rid(ubo_rid)
 
 
 func _reload_shader() -> void:
@@ -55,7 +62,11 @@ func load_shader():
 	shader = rd.shader_create_from_spirv(spirv)
 	pipeline = rd.compute_pipeline_create(shader)
 
-func _ensure_samplers() -> void:
+func _ensure_resources() -> void:
+	# FIX: Guarantee shader/pipeline are loaded on the render thread if _init missed them
+	if not pipeline.is_valid() and not shader_path.is_empty():
+		load_shader()
+
 	if not depth_sampler.is_valid():
 		var depth_state := RDSamplerState.new()
 		depth_sampler = rd.sampler_create(depth_state)
@@ -64,9 +75,15 @@ func _ensure_samplers() -> void:
 		var noise_state := RDSamplerState.new()
 		noise_state.repeat_u = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT
 		noise_state.repeat_v = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT
+		noise_state.repeat_w = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT # FIX: Wrap W axis for 3D noise
 		noise_state.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 		noise_state.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 		noise_sampler = rd.sampler_create(noise_state)
+
+	if not ubo_rid.is_valid():
+		# 8 floats * 4 bytes = 32 bytes
+		#ubo_rid = rd.uniform_buffer_create(32)
+		pass
 
 
 func _render_callback(p_effect_callback_type, p_render_data):
@@ -81,52 +98,69 @@ func _render_callback(p_effect_callback_type, p_render_data):
 	if size.x == 0 and size.y == 0:
 		return
 	
-	_ensure_samplers()
+	_ensure_resources()
+	if not pipeline.is_valid() or clouds_noise == null:
+		return
+	
 	
 	# We can use a compute shader here.
 	var x_groups = (size.x - 1) / 8 + 1
 	var y_groups = (size.y - 1) / 8 + 1
 	var z_groups = 1
 	
-	var scene_data : RenderSceneData = p_render_data.get_render_scene_data()
-	var cam_trans  : Transform3D = scene_data.get_cam_transform()
-	var cam_proj   : Projection  = scene_data.get_cam_projection()
-	var fov_tan    : float = tan(cam_proj.get_fov()/2.0)
-	var b : Basis   = cam_trans.basis
-	var o : Vector3 = cam_trans.origin
-	
-	var i: Projection = scene_data.get_cam_projection().inverse()
-	
-	# Push constant.
-	var push_constant: PackedFloat32Array = ([
-	b.x.x, b.x.y, b.x.z, 0.0,
-	b.y.x, b.y.y, b.y.z, 0.0,
-	b.z.x, b.z.y, b.z.z, 0.0,
-	o.x,   o.y,   o.z,   1.0,
-	
-	i.x.x, i.x.y, i.x.z, 0.0,
-	i.y.x, i.y.y, i.y.z, 0.0,
-	i.z.x, i.z.y, i.z.z, 0.0,
-	i.w.x, i.w.y, i.w.z, 1.0,
-	])
-	
-	var buffer: PackedFloat32Array = ([ #TODO
-		fov_tan,
-		size.x,
-		size.y,
-		step_size,
-		max_dist,
-		max_steps,
-	])
-	
 	# Loop through views just in case we're doing stereo rendering. No extra cost if this is mono.
 	var view_count = render_scene_buffers.get_view_count()
 	for view in range(view_count):
+		
+		var scene_data : RenderSceneData = p_render_data.get_render_scene_data()
+		var cam_trans  : Transform3D = scene_data.get_cam_transform()
+		var cam_proj   : Projection  = scene_data.get_cam_projection()
+		var fov_tan    : float       = 1.0 / abs(cam_proj.y.y)
+		var b : Basis   = cam_trans.basis
+		var o : Vector3 = cam_trans.origin
+		
+		var i: Projection = cam_proj.inverse()
+		
+		# Push constant.
+		var push_constant: PackedFloat32Array = ([
+		b.x.x, b.x.y, b.x.z, 0.0,
+		b.y.x, b.y.y, b.y.z, 0.0,
+		b.z.x, b.z.y, b.z.z, 0.0,
+		o.x,   o.y,   o.z,   1.0,
+		
+		i.x.x, i.x.y, i.x.z, i.x.w,
+		i.y.x, i.y.y, i.y.z, i.y.w,
+		i.z.x, i.z.y, i.z.z, i.z.w,
+		i.w.x, i.w.y, i.w.z, i.w.w,
+		])
+		
+		var time_sec: float = (Time.get_ticks_usec() - start_time_usec) / 1_000_000.0
+		
+		var data: PackedFloat32Array = ([
+			size.x,
+			size.y,
+			fov_tan,
+			step_size,
+			max_dist,
+			max_steps,
+			time_sec,
+			0.0,
+		])
+		var byte_data : PackedByteArray = data.to_byte_array()
+		if !ubo_rid.is_valid():
+			ubo_rid = rd.uniform_buffer_create(byte_data.size(), byte_data)
+		else:
+			rd.buffer_update(ubo_rid, 0, byte_data.size(), byte_data)
+		
 		# Get the RID for our color image, we will be reading from and writing to it.
+		
 		var input_image    : RID = render_scene_buffers.get_color_layer(view)
 		var depth_texture  : RID = render_scene_buffers.get_depth_layer(view)
 		var clouds_texture : RID = RenderingServer.texture_get_rd_texture(clouds_noise.get_rid())
-
+		
+		if !input_image.is_valid() or !depth_texture.is_valid() or !clouds_texture.is_valid() or !ubo_rid.is_valid(): 
+			return 
+		
 		# Create a uniform set.
 		# This will be cached; the cache will be cleared if our viewport's configuration is changed.
 		var screen_uniform: RDUniform = RDUniform.new()
@@ -146,8 +180,13 @@ func _render_callback(p_effect_callback_type, p_render_data):
 		noise_uniform.add_id(noise_sampler)
 		noise_uniform.add_id(clouds_texture)
 		
+		var buffer_uniform := RDUniform.new()
+		buffer_uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER
+		buffer_uniform.binding = 3
+		buffer_uniform.add_id(ubo_rid)
+		
 		#var uniform_set = rd.uniform_set_create([screen_uniform, depth_uniform, noise_uniform], shader, 0)
-		var uniform_set: RID = UniformSetCacheRD.get_cache(shader, 0, [screen_uniform, depth_uniform, noise_uniform])
+		var uniform_set: RID = UniformSetCacheRD.get_cache(shader, 0, [screen_uniform, depth_uniform, noise_uniform, buffer_uniform])
 		
 		var compute_list:= rd.compute_list_begin()
 		rd.compute_list_bind_compute_pipeline(compute_list, pipeline)
@@ -155,3 +194,4 @@ func _render_callback(p_effect_callback_type, p_render_data):
 		rd.compute_list_set_push_constant(compute_list, push_constant.to_byte_array(), push_constant.size() * 4)
 		rd.compute_list_dispatch(compute_list, x_groups, y_groups, z_groups)
 		rd.compute_list_end()
+	

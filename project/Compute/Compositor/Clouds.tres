@@ -1,0 +1,32 @@
+[gd_resource type="CompositorEffect" script_class="TestCompositorShader" format=3 uid="uid://b5oyk7aeieo67"]
+
+[ext_resource type="Script" uid="uid://crv5dghv4wyn3" path="res://Compute/Compositor/CompositorTest.gd" id="1_ep6kn"]
+
+[sub_resource type="Gradient" id="Gradient_br86q"]
+interpolation_mode = 2
+offsets = PackedFloat32Array(0.50680274, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_72dci"]
+
+[sub_resource type="NoiseTexture3D" id="NoiseTexture3D_br86q"]
+width = 256
+height = 256
+depth = 256
+noise = SubResource("FastNoiseLite_72dci")
+color_ramp = SubResource("Gradient_br86q")
+seamless = true
+seamless_blend_skirt = 1.0
+
+[resource]
+resource_local_to_scene = false
+resource_name = ""
+enabled = true
+effect_callback_type = 4
+needs_motion_vectors = false
+needs_normal_roughness = false
+script = ExtResource("1_ep6kn")
+shader_path = "uid://dh6x2kiyxycat"
+clouds_noise = SubResource("NoiseTexture3D_br86q")
+max_steps = 100
+max_dist = 5000.0
+metadata/_custom_type_script = "uid://crv5dghv4wyn3"

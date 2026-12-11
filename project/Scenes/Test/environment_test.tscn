@@ -1,38 +1,22 @@
 [gd_scene format=3 uid="uid://m8xq7lmv0bt"]
 
 [ext_resource type="Environment" uid="uid://cavwmwx35rx3q" path="res://Scenes/Environments/Def_Environment.tres" id="1_br86q"]
-[ext_resource type="Script" uid="uid://crv5dghv4wyn3" path="res://Compute/Compositor/CompositorTest.gd" id="2_1eedm"]
+[ext_resource type="CompositorEffect" uid="uid://b5oyk7aeieo67" path="res://Compute/Compositor/Clouds.tres" id="2_br86q"]
 [ext_resource type="PackedScene" uid="uid://dyxoxdvt6jpbx" path="res://Player/spectator.tscn" id="3_1eedm"]
 
-[sub_resource type="Gradient" id="Gradient_br86q"]
-
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_72dci"]
-
-[sub_resource type="NoiseTexture3D" id="NoiseTexture3D_br86q"]
-width = 256
-height = 256
-depth = 256
-noise = SubResource("FastNoiseLite_72dci")
-color_ramp = SubResource("Gradient_br86q")
-
-[sub_resource type="CompositorEffect" id="CompositorEffect_72dci"]
-resource_local_to_scene = false
-resource_name = ""
-enabled = true
-effect_callback_type = 3
-access_resolved_color = false
-access_resolved_depth = false
-needs_motion_vectors = false
-needs_normal_roughness = false
-script = ExtResource("2_1eedm")
-shader_path = "uid://dh6x2kiyxycat"
-clouds_noise = SubResource("NoiseTexture3D_br86q")
-metadata/_custom_type_script = "uid://crv5dghv4wyn3"
-
 [sub_resource type="Compositor" id="Compositor_qng4a"]
-compositor_effects = Array[CompositorEffect]([SubResource("CompositorEffect_72dci")])
+compositor_effects = Array[CompositorEffect]([ExtResource("2_br86q")])
 
 [sub_resource type="BoxMesh" id="BoxMesh_txo3v"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mr2jl"]
+albedo_color = Color(0.61, 0.549, 0.549, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_txo3v"]
+material = SubResource("StandardMaterial3D_mr2jl")
+top_radius = 25.0
+bottom_radius = 25.0
+height = 800.0
 
 [node name="EnvironmentTest" type="Node3D" unique_id=602959920]
 
@@ -43,12 +27,15 @@ environment = ExtResource("1_br86q")
 compositor = SubResource("Compositor_qng4a")
 
 [node name="Sun" type="DirectionalLight3D" parent="Env" unique_id=1990046177]
-transform = Transform3D(1, 0, 0, 0, -0.9747612, 0.22325005, 0, -0.22325005, -0.9747612, 0, 0, 0)
+transform = Transform3D(-0.1305264, 0.22134009, 0.9664219, 0, -0.9747611, 0.22325003, 0.9914448, 0.029140022, 0.12723204, 0, 0, 0)
 shadow_enabled = true
 
 [node name="Spectator" parent="." unique_id=762592508 instance=ExtResource("3_1eedm")]
-run_speed = 15.0
 
 [node name="TestMesh" type="MeshInstance3D" parent="." unique_id=1983246775]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4)
 mesh = SubResource("BoxMesh_txo3v")
+
+[node name="Stick" type="MeshInstance3D" parent="." unique_id=1880586482]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -200, 300, -50)
+mesh = SubResource("CylinderMesh_txo3v")

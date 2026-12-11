@@ -7,7 +7,8 @@ class_name TestCompositorShader
 		shader_path = value
 		_reload_shader()
 
-@export var clouds_noise : NoiseTexture3D
+@export var clouds_noise_a : NoiseTexture3D
+@export var clouds_noise_b : NoiseTexture3D
 @export var max_steps : int = 20
 @export var max_dist : float = 100.0
 @export var step_size : float = 10.0
@@ -99,7 +100,7 @@ func _render_callback(p_effect_callback_type, p_render_data):
 		return
 	
 	_ensure_resources()
-	if not pipeline.is_valid() or clouds_noise == null:
+	if not pipeline.is_valid() or clouds_noise_a == null or clouds_noise_b == null:
 		return
 	
 	
@@ -156,9 +157,10 @@ func _render_callback(p_effect_callback_type, p_render_data):
 		
 		var input_image    : RID = render_scene_buffers.get_color_layer(view)
 		var depth_texture  : RID = render_scene_buffers.get_depth_layer(view)
-		var clouds_texture : RID = RenderingServer.texture_get_rd_texture(clouds_noise.get_rid())
+		var clouds_texture_a : RID = RenderingServer.texture_get_rd_texture(clouds_noise_a.get_rid())
+		var clouds_texture_b : RID = RenderingServer.texture_get_rd_texture(clouds_noise_b.get_rid())
 		
-		if !input_image.is_valid() or !depth_texture.is_valid() or !clouds_texture.is_valid() or !ubo_rid.is_valid(): 
+		if !input_image.is_valid() or !depth_texture.is_valid() or !clouds_texture_a.is_valid() or !clouds_texture_b.is_valid() or !ubo_rid.is_valid(): 
 			return 
 		
 		# Create a uniform set.
@@ -174,19 +176,25 @@ func _render_callback(p_effect_callback_type, p_render_data):
 		depth_uniform.add_id(depth_sampler)
 		depth_uniform.add_id(depth_texture)
 		
-		var noise_uniform := RDUniform.new()
-		noise_uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE
-		noise_uniform.binding = 2
-		noise_uniform.add_id(noise_sampler)
-		noise_uniform.add_id(clouds_texture)
-		
 		var buffer_uniform := RDUniform.new()
 		buffer_uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER
-		buffer_uniform.binding = 3
+		buffer_uniform.binding = 2
 		buffer_uniform.add_id(ubo_rid)
 		
+		var noise_uniform_a := RDUniform.new()
+		noise_uniform_a.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE
+		noise_uniform_a.binding = 3
+		noise_uniform_a.add_id(noise_sampler)
+		noise_uniform_a.add_id(clouds_texture_a)
+		
+		var noise_uniform_b := RDUniform.new()
+		noise_uniform_b.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE
+		noise_uniform_b.binding = 4
+		noise_uniform_b.add_id(noise_sampler)
+		noise_uniform_b.add_id(clouds_texture_b)
+		
 		#var uniform_set = rd.uniform_set_create([screen_uniform, depth_uniform, noise_uniform], shader, 0)
-		var uniform_set: RID = UniformSetCacheRD.get_cache(shader, 0, [screen_uniform, depth_uniform, noise_uniform, buffer_uniform])
+		var uniform_set: RID = UniformSetCacheRD.get_cache(shader, 0, [screen_uniform, depth_uniform, buffer_uniform, noise_uniform_a, noise_uniform_b])
 		
 		var compute_list:= rd.compute_list_begin()
 		rd.compute_list_bind_compute_pipeline(compute_list, pipeline)
